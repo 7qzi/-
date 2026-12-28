@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>فزّورة</title>
+<meta name="claude:search" content="لعبة ألغاز وفوازير عربية فيها 5000 مرحلة متدرجة، وتحدي سرعة للاعبين على نفس الجوال. Arabic riddle quiz with solo levels and a two-player speed duel.">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+Bhaijaan+2:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#f1efff;--card:#fff;--ink:#1d1648;--a:#6c4cf1;--b:#ff5d73;--ok:#14a870;--no:#d93b4a;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#120e2b;--card:#221c47;--ink:#f1eeff}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#120e2b;--card:#221c47;--ink:#f1eeff}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:'Baloo Bhaijaan 2',Tahoma,sans-serif;text-align:center}
+#app{height:100%;max-width:460px;margin:auto;display:flex;flex-direction:column;justify-content:center;gap:10px;padding:10px;box-sizing:border-box;overflow:auto}
+h1{font-size:4rem;margin:0;color:var(--a)}
+button{font:inherit;color:inherit;border:0;border-radius:16px;background:var(--card);padding:10px;cursor:pointer;touch-action:manipulation}
+.big{background:var(--a);color:#fff;font-size:1.4rem;padding:16px}
+.big.two{background:var(--b)}
+.p{flex:1;display:flex;flex-direction:column;justify-content:center;gap:8px;min-height:0;border-radius:22px;--c:var(--a)}
+.p.two{--c:var(--b)}
+.flip{transform:rotate(180deg)}
+.head{color:var(--c);font-weight:800}
+.q{font-size:1.2rem;line-height:1.5}
+.m{display:inline-block;direction:ltr;unicode-bidi:isolate;font-size:1.4rem}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.opts button{border-bottom:4px solid var(--c);font-size:1.1rem;min-height:50px}
+.opts .ok{background:var(--ok);color:#fff}
+.opts .no{background:var(--no);color:#fff}
+.bar{height:10px;flex:none;background:var(--card);border-radius:9px;overflow:hidden}
+.bar i{display:block;height:100%;width:100%;background:var(--a)}
+.exit{flex:none;padding:4px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+const app=document.getElementById('app');
+const R=`شي كل ما أخذت منه كبر؟|الحفرة|البحر|العمر|الجبل
+له أسنان ولا يعض؟|المشط|القط|الذيب|الفم
+له عين ولا يشوف؟|الإبرة|الأعمى|القمر|الباب
+يمشي بلا رجلين ويبكي بلا عيون؟|السحاب|النهر|الظل|الريح
+شي يكتب ولا يقرأ؟|القلم|الكتاب|الطالب|الورقة
+له رقبة وما له راس؟|القارورة|الزرافة|القلم|المفتاح
+يلف البيت كله وما يتحرك؟|السور|الهواء|الباب|السقف
+شي تذبحه وتبكي عليه؟|البصل|الخروف|الدجاج|الشمعة
+كل ما زاد نقص؟|العمر|المال|الطول|العلم
+شي إذا نطقت اسمه كسرته؟|الصمت|الزجاج|البيض|السر
+له أوراق وما هو شجرة؟|الكتاب|النخلة|الوردة|العشب
+ينام وهو لابس حذاءه؟|الحصان|الطفل|الجندي|القط
+ترميه إذا احتجته وتاخذه إذا ما احتجته؟|مرساة السفينة|المفتاح|المظلة|القلم
+شي يسمع بلا أذن ويتكلم بلا لسان؟|الصدى|الهاتف|المذياع|الببغاء
+أخضر من برا، أحمر من داخل، وحبوبه سود؟|البطيخ|الرمان|التين|الطماطم
+يتبعك في النور ويختفي في الظلام؟|الظل|القمر|الصوت|الغبار
+شي لك ويستخدمه الناس أكثر منك؟|اسمك|بيتك|جوالك|مالك
+فيه مدن بلا بيوت وأنهار بلا ماء؟|الخريطة|الصحراء|القمر|الحلم
+له أربع أرجل وما يمشي؟|الكرسي|الجمل|السلحفاة|الأرنب
+يقرصك وما تشوفه؟|الجوع|النحل|النمل|العقرب`.split('\n').map(s=>s.split('|'));
+let rand=Math.random;
+const rnd=(a,b)=>a+rand()*(b-a+1)|0;
+const mix=a=>{for(let i=a.length-1;i>0;i--){const j=rnd(0,i);[a[i],a[j]]=[a[j],a[i]]}return a};
+let queue=[],seen=new Set();
+const num=(q,v)=>{const s=new Set([v]);while(s.size<4){const x=v+rnd(-6,6);if(x>=0)s.add(x)}return{q,a:String(v),o:mix([...s].map(String))}};
+const M=x=>`<span class="m">${x}</span>`;
+function make(l,online){
+  const k=Math.floor(l/100),t=l<60?0:l<400?1:l<1500?2:3,type=rnd(0,4);
+  if(type===0){
+    if(online){const [q,a,...w]=R[rnd(0,R.length-1)];return{q,a,o:mix([a,...w])}}
+    if(!queue.length)queue=mix([...R]);
+    const [q,a,...w]=queue.pop();return{q,a,o:mix([a,...w])};
+  }
+  if(type===1){
+    const s=rnd(1,9+k),d=rnd(2,4+Math.min(k,20));
+    let f=i=>s+d*i,n=5;
+    if(t>1)f=[i=>s+d*i*i,i=>s*2**i+d*i,i=>s+d*i*(i+1)/2][rnd(0,2)];
+    return num('كمّل النمط<br>'+M([0,1,2,3].map(f).join(' , ')+' , ?'),f(4));
+  }
+  if(type===2){
+    const x=rnd(2,9+k),y=rnd(2,9+k),z=rnd(2,5+t);
+    if(t<1)return num(M(`${x} + ${y} = ?`),x+y);
+    if(t<2)return num('وش الرقم الناقص؟<br>'+M(`? + ${x} = ${x+y}`),y);
+    return num('وش الرقم الناقص؟<br>'+M(`? × ${z} + ${x} = ${y*z+x}`),y);
+  }
+  if(type===3){
+    const x=rnd(2,8+k),y=rnd(1,7+k),[A,B]=mix(['🍎','🍌','🍇','🍉','🍓']);
+    return t<2?num(`${M(A+' + '+A+' = '+2*x)}<br>${M(A+' + '+B+' = '+(x+y))}<br>كم ${B}؟`,y)
+      :num(`${M(A+' + '+A+' = '+2*x)}<br>${M(A+' + '+B+' = '+(x+y))}<br>${M(B+' × '+A+' + '+B+' = ?')}`,y*x+y);
+  }
+  const age=rnd(5,12+t*5),gap=rnd(2,6+k),yrs=rnd(2,5+t*4);
+  return num(`عمر سعد ${age} سنة، وأخوه أكبر منه بـ ${gap}. كم مجموع أعمارهم بعد ${yrs} سنوات؟`,2*age+gap+2*yrs);
+}
+function fresh(l){let p,i=0;do p=make(l);while(seen.has(p.q)&&++i<30);seen.add(p.q);return p}
+
+const store=v=>{try{if(v)localStorage.setItem('lvl',v);return +localStorage.getItem('lvl')||1}catch(e){return v||mem}};
+let mem=1,level=store(),tick,wait,duel,score,locked,over,t0,cur;
+const stop=()=>{clearInterval(tick);clearTimeout(wait);leave()};
+const quiet=()=>{clearInterval(tick);clearTimeout(wait)};
+function home(){
+  stop();
+  app.innerHTML=`<h1>فزّورة</h1><p>لحالك: بدون وقت.<br>بالتحدي: عندك 10 ثواني، وأول 3 ثواني: 5 نقاط، ثم 3، ثم 2، ثم 1.</p>
+  <button class="big" id="s">العب لحالك، المرحلة ${level}</button>
+  <button class="big two" id="d">تحدي صديقك على نفس الجوال</button>
+  `;
+
+  s.onclick=()=>{duel=false;round()};
+  d.onclick=()=>{duel=true;score=[0,0];round()};
+}
+const panel=i=>`<div class="p ${i?'two':''} ${duel&&i?'flip':''}" id="p${i}"><div class="head"></div><div class="q">${cur.q}</div><div class="opts">${cur.o.map(o=>`<button data-v="${o}">${o}</button>`).join('')}</div></div>`;
+function round(){
+  quiet();over=false;locked=[false,false];
+  cur=fresh(duel?rnd(1,600):level);
+  const bar='<div class="bar"><i id="bar"></i></div>';
+  const exit='<button class="exit" id="x">خروج</button>';
+  app.innerHTML=duel?panel(1)+bar+exit+panel(0):exit+panel(0);
+  x.onclick=home;
+  (duel?[0,1]:[0]).forEach(i=>{
+    head(i,duel?`اللاعب ${i+1}: ${score[i]} من 25`:`المرحلة ${level} من 5000`);
+    app.querySelectorAll(`#p${i} .opts button`).forEach(b=>b.onpointerdown=b.onclick=()=>answer(i,b));
+  });
+  t0=Date.now();
+  if(duel)tick=setInterval(()=>{
+    const t=(Date.now()-t0)/1000;bar_(1-t/10);
+    if(t>=10){if(duel)end('انتهى الوقت');else fail('انتهى الوقت')}
+  },100);
+}
+const bar_=f=>document.getElementById('bar').style.width=Math.max(0,f*100)+'%';
+const head=(i,txt)=>document.querySelector(`#p${i} .head`).textContent=txt;
+const reveal=()=>app.querySelectorAll('.opts button').forEach(b=>{if(b.dataset.v===cur.a)b.classList.add('ok')});
+function answer(i,b){
+  if(over||locked[i])return;
+  const t=(Date.now()-t0)/1000;if(duel&&t>=10)return;
+  const pts=t<3?5:t<5?3:t<7?2:1;
+  locked[i]=true;
+  if(b.dataset.v!==cur.a){
+    b.classList.add('no');
+    if(!duel)return fail('إجابة غلط');
+    head(i,'غلط! انتظر السؤال الجاي');
+    if(locked[0]&&locked[1])end('محد جاوب صح');
+    return;
+  }
+  over=true;quiet();reveal();
+  if(duel){
+    score[i]+=pts;
+    head(i,`أسرع! +${pts} (${score[i]} من 25)`);head(1-i,'سبقك صاحبك');
+    wait=setTimeout(score[i]>=25?()=>win(i):round,1800);
+  }else{
+    head(0,level>=5000?'ختمت اللعبة! 🏆':'صح! 👏');
+    level=Math.min(5000,level+1);mem=level;store(level);
+    wait=setTimeout(round,1300);
+  }
+}
+function end(msg){over=true;quiet();reveal();head(0,msg);head(1,msg);wait=setTimeout(round,2000)}
+function fail(msg){
+  over=true;quiet();reveal();head(0,msg);
+  const b=document.createElement('button');b.className='big';b.textContent='حاول بسؤال جديد';b.onclick=round;app.append(b);
+}
+function win(i){
+  app.innerHTML=`<h1>🏆</h1><h2>فاز اللاعب ${i+1}</h2><p>${score[0]} مقابل ${score[1]}</p><button class="big" id="again">تحدي جديد</button><button id="x">الرئيسية</button>`;
+  again.onclick=()=>{score=[0,0];round()};x.onclick=home;
+}
+// Online duel: the lower peer id hosts; everything travels as presence.
+let room=null,on=null;
+if(window.claude)window.claude.use('room').then(r=>{room=r});
+function leave(){
+  if(!on)return;on.off();clearInterval(on.t);on=null;
+  room.presence({on:null,g:null,a:null}).catch(()=>{});
+}
+const screen=html=>{app.innerHTML='<button class="exit" id="x">خروج</button>'+html;x.onclick=home};
+const waiting=()=>screen('<h2>ننتظر صديقك…</h2><p>لازم يفتح اللعبة بحسابه ويضغط «تحدي أونلاين».</p>');
+function online(){
+  stop();duel=false;
+  if(!room){screen('<h2>الأونلاين مو متاح هنا</h2><p>يحتاج حساب Claude ودعوة على اللعبة. جرّب بعد ثواني، أو العبوا على نفس الجوال.</p>');return}
+  on={n:0,mine:null,g:null,host:false,other:null,shown:-1};
+  waiting();
+  room.presence({on:1,g:null,a:null}).catch(()=>{});
+  on.off=room.onPeers(sync,()=>screen('<h2>انقطع الاتصال</h2>'));
+  on.t=setInterval(sync,200);
+}
+function deal(n,sc){
+  on.g={n,seed:rnd(1,1e9),sc,w:null,at:0};
+  room.presence({g:on.g}).catch(()=>{});
+}
+function sync(){
+  if(!on)return;
+  const all=room.peers().filter(p=>p.sameTab||p.presence.on).sort((a,b)=>a.peer<b.peer?-1:1).slice(0,2);
+  const me=all.findIndex(p=>p.sameTab),other=me<0?null:all[1-me];
+  if(!other){if(on.other){on.other=on.g=null;on.n=0;on.shown=-1;room.presence({g:null,a:null}).catch(()=>{});waiting()}return}
+  if(on.other!==other.peer){on.other=other.peer;on.host=me===0;on.n=0;on.g=null;on.shown=-1;if(on.host)deal(1,[0,0])}
+  const g=on.host?on.g:other.presence.g;
+  if(!g)return;
+  const n=Number(g.n),mi=on.host?0:1;
+  if(n!==on.n)show(n,Number(g.seed),g.sc,mi);
+  const ms=Date.now()-t0;
+  if(!on.mine){bar_(1-ms/10000);if(ms>=10000)send(false,10000)}
+  if(g.w===null){if(on.host)judge(other.presence.a,ms);return}
+  if(on.shown===n)return;
+  on.shown=n;reveal();over=true;
+  const w=Number(g.w),sc=[Number(g.sc[0]),Number(g.sc[1])];
+  head(0,(w<0?'محد أخذها':w===mi?'أسرع! النقاط لك':'سبقك صاحبك')+` | أنت ${sc[mi]} — هو ${sc[1-mi]}`);
+  if(Math.max(...sc)>=25)app.insertAdjacentHTML('beforeend',`<h2>${sc[mi]>sc[1-mi]?'فزت 🏆':'فاز صاحبك'}</h2><p>اضغط خروج وادخلوا من جديد للعب مرة ثانية.</p>`);
+}
+function show(n,seed,sc,mi){
+  on.n=n;on.mine=null;over=false;
+  let z=seed;rand=()=>{z=z+0x6D2B79F5|0;let t=Math.imul(z^z>>>15,1|z);t^=t+Math.imul(t^t>>>7,61|t);return((t^t>>>14)>>>0)/4294967296};
+  cur=make(rnd(1,600),true);rand=Math.random;
+  screen('<div class="bar"><i id="bar"></i></div>'+panel(0));
+  head(0,`أنت ${Number(sc[mi])} — هو ${Number(sc[1-mi])}`);
+  app.querySelectorAll('.opts button').forEach(b=>b.onclick=()=>{
+    if(over||on.mine)return;
+    const ms=Date.now()-t0,ok=b.dataset.v===cur.a;
+    b.classList.add(ok?'ok':'no');send(ok,ms);head(0,'ننتظر صاحبك…');
+  });
+  t0=Date.now();
+}
+function send(ok,ms){on.mine={n:on.n,ok,ms};room.presence({a:on.mine}).catch(()=>{})}
+function judge(a,ms){
+  const g=on.g,A=on.mine,B=a&&Number(a.n)===g.n?{ok:a.ok===true,ms:Number(a.ms)}:null;
+  const best=Math.min(...[A,B].filter(v=>v&&v.ok&&v.ms<10000).map(v=>v.ms));
+  if(!((A&&B)||ms>best+2500||ms>13000))return;
+  const w=best===Infinity?-1:A&&A.ok&&A.ms===best?0:1,sc=[...g.sc];
+  if(w>=0)sc[w]+=best<3000?5:best<5000?3:best<7000?2:1;
+  on.g={...g,sc,w};room.presence({g:on.g}).catch(()=>{});
+  if(Math.max(...sc)<25)wait=setTimeout(()=>{if(on)deal(g.n+1,sc)},2200);
+}
+home();
+</script>
+</body>
+</html>
